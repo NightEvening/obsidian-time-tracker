@@ -75,3 +75,27 @@
   .tt-hbar { grid-column: 1 / -1; order: 3; }
   .tt-etime { display: none; }
 }
+
+/* suggestions, heatmap scroll, narrow-screen time */
+.tt-sug { margin-top: 6px; }
+.tt-sug .tt-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-heat-wrap { overflow-x: auto; }
+.tt-heat-wrap .tt-heat { min-width: 640px; }
+.tt-etime-m { display: none; }
+@media (max-width: 600px) { .tt-etime-m { display: inline; } }
+
+/* phones and tablets (Obsidian adds .is-mobile to body) */
+.is-mobile .tt-view { padding: 8px 4px 72px; }
+.is-mobile .tt-live { position: sticky; top: 0; z-index: 5; background: var(--background-primary); }
+.is-mobile .tt-live-btns button,
+.is-mobile .tt-head button,
+.is-mobile .tt-modal-buttons button { min-height: 40px; }
+.is-mobile .tt-head { flex-direction: column; align-items: stretch; }
+.is-mobile .tt-tabs { width: 100%; }
+.is-mobile .tt-tabs button { flex: 1; }
+.is-mobile .tt-nav { justify-content: space-between; }
+.is-mobile .tt-range { min-width: 0; flex: 1; }
+.is-mobile .tt-summary { grid-template-columns: repeat(2, 1fr); }
+.is-mobile .tt-eacts button { padding: 10px; }
+.is-mobile .tt-modal input { font-size: 16px; min-height: 40px; }
+.is-mobile .tt-chip { padding: 6px 12px; }
