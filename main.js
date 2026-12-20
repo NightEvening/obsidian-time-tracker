@@ -1,5 +1,5 @@
 'use strict';
-const { Plugin, ItemView, Modal, Notice, PluginSettingTab, Setting, setIcon } = require('obsidian');
+const { Plugin, ItemView, Modal, Notice, Platform, PluginSettingTab, Setting, setIcon } = require('obsidian');
 
 const VIEW_TYPE = 'time-tracker-report';
 const DAY = 86400000;
@@ -90,6 +90,12 @@ module.exports = class TimeTrackerPlugin extends Plugin {
   }
   async saveAll() {
     await this.saveData({ settings: this.settings, entries: this.entries, running: this.running });
+  }
+  // called by Obsidian when data.json was changed by sync from another device
+  async onExternalSettingsChange() {
+    await this.loadAll();
+    this.updateStatus();
+    this.eachView((v) => v.render());
   }
 
   toggle() { if (this.running) this.stopTimer(); else new StartModal(this.app, this).open(); }
@@ -218,18 +224,17 @@ class StartModal extends Modal {
     contentEl.addClass('tt-modal');
     contentEl.createEl('h3', { text: this.plugin.running ? 'Переключить задачу' : 'Начать таймер' });
 
-    const field = (label, listId, items, value, placeholder) => {
+    const mkRow = (label, placeholder, value) => {
       const r = contentEl.createDiv('tt-field');
       r.createEl('label', { text: label });
       const i = r.createEl('input', { type: 'text', placeholder });
       i.value = value;
-      i.setAttr('list', listId);
-      const dl = r.createEl('datalist', { attr: { id: listId } });
-      items.slice(0, 300).forEach((v) => dl.createEl('option', { value: v }));
-      return i;
+      const sg = r.createDiv('tt-chips tt-sug');
+      return { i, s: sg };
     };
-    const taskIn = field('Задача', 'tt-s-tasks', [...sug.tasks.keys()], this.task, 'Над чем работаете?');
-    const projIn = field('Проект', 'tt-s-proj', sug.projects, this.project, 'Проект или колонка доски');
+    const taskRow = mkRow('Задача', 'Над чем работаете?', this.task);
+    const projRow = mkRow('Проект', 'Проект или колонка доски', this.project);
+    const taskIn = taskRow.i, projIn = projRow.i;
 
     const tr = contentEl.createDiv('tt-field');
     tr.createEl('label', { text: 'Теги' });
@@ -254,8 +259,26 @@ class StartModal extends Modal {
       if (!projIn.value.trim() && s.project) projIn.value = s.project;
       if (!this.tags.length && s.tags && s.tags.length) { this.tags = [...s.tags]; renderChips(); }
     };
-    taskIn.addEventListener('input', autofill);
-    taskIn.addEventListener('change', autofill);
+    const renderProjSug = () => {
+      const q = projIn.value.trim().toLowerCase();
+      projRow.s.empty();
+      sug.projects.filter((x) => x.toLowerCase().includes(q) && x.toLowerCase() !== q).slice(0, 8).forEach((x) => {
+        const c = projRow.s.createEl('span', { text: x, cls: 'tt-chip' });
+        c.onclick = () => { projIn.value = x; renderProjSug(); };
+      });
+    };
+    const renderTaskSug = () => {
+      const q = taskIn.value.trim().toLowerCase();
+      taskRow.s.empty();
+      [...sug.tasks.keys()].filter((x) => x.toLowerCase().includes(q) && x.toLowerCase() !== q).slice(0, 6).forEach((x) => {
+        const c = taskRow.s.createEl('span', { text: x, cls: 'tt-chip' });
+        c.onclick = () => { taskIn.value = x; autofill(); renderTaskSug(); renderProjSug(); };
+      });
+    };
+    taskIn.addEventListener('input', () => { autofill(); renderTaskSug(); renderProjSug(); });
+    projIn.addEventListener('input', renderProjSug);
+    renderTaskSug();
+    renderProjSug();
 
     const go = () => {
       parseTags(tagIn.value).forEach((t) => { if (!this.tags.includes(t)) this.tags.push(t); });
@@ -512,6 +535,7 @@ class ReportView extends ItemView {
         const info = row.createDiv('tt-einfo');
         info.createDiv({ text: e.task || 'Без названия', cls: 'tt-etask' });
         const meta = info.createDiv('tt-emeta');
+        meta.createSpan({ text: e.running ? `${hm(e.start)} – идёт` : `${hm(e.start)}–${hm(e.end)}`, cls: 'tt-etime-m' });
         if (e.project) meta.createSpan({ text: e.project });
         (e.tags || []).forEach((t) => meta.createSpan({ text: '#' + t, cls: 'tt-etag' }));
         row.createSpan({ cls: 'tt-etime', text: e.running ? `${hm(e.start)} – идёт` : `${hm(e.start)}–${hm(e.end)}` });
@@ -550,7 +574,9 @@ class ReportView extends ItemView {
         const h = (ph * s) / top;
         const y = T + ph - (ph * (acc + s)) / top;
         const r = sv('rect', { x, y, width: w, height: Math.max(h, 0.5), rx: 2, fill: colorOf(p) }, svg);
-        sv('title', {}, r, `${b.full} · ${p || 'Без проекта'}: ${fmtDur(s)}`);
+        const tip = `${b.full} · ${p || 'Без проекта'}: ${fmtDur(s)}`;
+        sv('title', {}, r, tip);
+        if (Platform.isMobile) r.addEventListener('click', () => new Notice(tip));
         acc += s;
       });
       if (i % every === 0) sv('text', { x: x + w / 2, y: H - 8, class: 'tt-axis', 'text-anchor': 'middle' }, svg, b.short);
@@ -564,7 +590,9 @@ class ReportView extends ItemView {
     const totals = new Map();
     for (const e of all) for (const p of pieces(e, startGrid, endGrid, 'day')) totals.set(keyOf(p.ts), (totals.get(keyOf(p.ts)) || 0) + p.sec);
     const max = Math.max(...totals.values(), 1);
-    const svg = sv('svg', { viewBox: `0 0 ${LX + COLS * P} ${TY + 7 * P}`, class: 'tt-svg tt-heat' }, parent);
+    const wrap = parent.createDiv('tt-heat-wrap');
+    const svg = sv('svg', { viewBox: `0 0 ${LX + COLS * P} ${TY + 7 * P}`, class: 'tt-svg tt-heat' }, wrap);
+    window.requestAnimationFrame(() => { wrap.scrollLeft = wrap.scrollWidth; });
     [1, 3, 5].forEach((r) => sv('text', { x: 0, y: TY + r * P + C - 1, class: 'tt-axis' }, svg, WD[(ws + r) % 7]));
     let lastMonth = -1;
     for (let c = 0; c < COLS; c++) {
