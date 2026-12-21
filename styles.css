@@ -80,7 +80,7 @@
 .tt-sug { margin-top: 6px; }
 .tt-sug .tt-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tt-heat-wrap { overflow-x: auto; }
-.tt-heat-wrap .tt-heat { min-width: 640px; }
+.tt-heat-wrap .tt-heat { min-width: 770px; }
 .tt-etime-m { display: none; }
 @media (max-width: 600px) { .tt-etime-m { display: inline; } }
 
@@ -99,3 +99,37 @@
 .is-mobile .tt-eacts button { padding: 10px; }
 .is-mobile .tt-modal input { font-size: 16px; min-height: 40px; }
 .is-mobile .tt-chip { padding: 6px 12px; }
+
+/* phone layout: compact sizes (change --tt-fs to scale everything) */
+.is-mobile .tt-view { --tt-fs: 14px; font-size: var(--tt-fs); line-height: 1.35; padding: 6px 16px 80px; }
+.is-mobile .tt-live { padding: 8px 10px; gap: 8px; margin-bottom: 10px; }
+.is-mobile .tt-live-text { font-size: 1em; }
+.is-mobile .tt-live-btns button,
+.is-mobile .tt-head button { min-height: 36px; font-size: 1em; padding: 0 14px; }
+.is-mobile .tt-head { gap: 8px; margin-bottom: 8px; }
+.is-mobile .tt-tabs button { height: 34px; }
+.is-mobile .tt-nav { flex-wrap: nowrap; gap: 6px; }
+.is-mobile .tt-nav button { padding: 0 12px; }
+.is-mobile .tt-range { font-size: 1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.is-mobile .tt-summary { gap: 8px; }
+.is-mobile .tt-card { padding: 8px 10px; }
+.is-mobile .tt-card-v { font-size: 1.35em; }
+.is-mobile .tt-card-l { font-size: 0.85em; }
+.is-mobile .tt-section { margin-top: 18px; }
+.is-mobile .tt-section h4 { font-size: 1.1em; margin: 0 0 6px; }
+.is-mobile .tt-legend,
+.is-mobile .tt-hproj,
+.is-mobile .tt-hval,
+.is-mobile .tt-emeta { font-size: 0.85em; }
+.is-mobile .tt-hrow { grid-template-columns: 1fr auto; row-gap: 4px; padding: 6px 0; }
+.is-mobile .tt-hval { white-space: nowrap; }
+.is-mobile .tt-ghead { font-size: 1em; }
+.is-mobile .tt-erow { gap: 8px; align-items: flex-start; padding: 8px 0; }
+.is-mobile .tt-erow .tt-dot { margin-top: 5px; }
+.is-mobile .tt-einfo { min-width: 0; }
+.is-mobile .tt-etask { white-space: normal; font-size: 1em; }
+.is-mobile .tt-emeta { flex-wrap: wrap; gap: 2px 8px; }
+.is-mobile .tt-edur { font-size: 0.85em; min-width: 0; white-space: nowrap; }
+.is-mobile .tt-eacts button { padding: 6px; }
+.is-mobile .tt-eacts svg { width: 18px; height: 18px; }
+.is-mobile .tt-chip { font-size: 0.9em; }

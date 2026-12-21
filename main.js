@@ -370,7 +370,14 @@ class ReportView extends ItemView {
   getViewType() { return VIEW_TYPE; }
   getDisplayText() { return 'Time Tracker'; }
   getIcon() { return 'timer'; }
-  async onOpen() { this.contentEl.addClass('tt-view'); this.render(); }
+  async onOpen() {
+    this.contentEl.addClass('tt-view');
+    this.registerDomEvent(window, 'resize', () => {
+      window.clearTimeout(this._rt);
+      this._rt = window.setTimeout(() => this.render(), 250);
+    });
+    this.render();
+  }
 
   range() {
     const ws = this.plugin.settings.weekStart;
@@ -382,7 +389,11 @@ class ReportView extends ItemView {
   }
   rangeLabel(from, to) {
     if (this.mode === 'day') { const d = new Date(from); return `${WD[d.getDay()]}, ${dText(from)} ${d.getFullYear()}`; }
-    if (this.mode === 'week') return `${dText(from)} – ${dText(addDays(to, -1))} ${new Date(from).getFullYear()}`;
+    if (this.mode === 'week') {
+      const a = new Date(from), b = new Date(addDays(to, -1));
+      if (a.getMonth() === b.getMonth()) return `${a.getDate()}–${b.getDate()} ${MONTHS_GEN[b.getMonth()]} ${b.getFullYear()}`;
+      return `${a.getDate()} ${MONTHS_SHORT[a.getMonth()]} – ${b.getDate()} ${MONTHS_SHORT[b.getMonth()]} ${b.getFullYear()}`;
+    }
     const d = new Date(from);
     return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
   }
@@ -555,7 +566,9 @@ class ReportView extends ItemView {
   }
 
   drawBars(parent, buckets, every) {
-    const W = 720, H = 200, L = 44, B = 24, T = 10, n = buckets.length;
+    const W = Math.max(300, Math.min(720, parent.clientWidth || 720));
+    const H = W < 500 ? 170 : 200;
+    const L = 44, B = 24, T = 10, n = buckets.length;
     const max = Math.max(...buckets.map((b) => b.total), 1);
     const step = STEPS.find((s) => max / s <= 4) || STEPS[STEPS.length - 1];
     const top = Math.max(step, Math.ceil(max / step) * step);
